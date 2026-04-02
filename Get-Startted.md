@@ -19,5 +19,5 @@ MongoDB
   |  Credentials are in study-mentor-api/appsettings.json
 
 ### Run migrations:
-  `cd study-mentor-api
-dotnet run --migrate`
+  `cd study-mentor-api`
+  `dotnet run --migrate`

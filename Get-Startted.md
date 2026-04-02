@@ -17,3 +17,7 @@ MongoDB
 1 Install MongoDB 8.2.6
 2 Create database: study-mentor-db
   |  Credentials are in study-mentor-api/appsettings.json
+
+### Run migrations:
+  `cd study-mentor-api
+dotnet run --migrate`

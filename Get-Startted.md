@@ -1,2 +1,2 @@
-## HI! 
-# Study Mentor — Project Setup Guide
+
+# Wellcome to Study Mentor — Project Setup Guide

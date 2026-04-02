@@ -12,21 +12,25 @@ MongoDB `8.2.6`
 ## Backend
 IDE (choose one)
 
-Visual Studio — full-featured, best for .NET
-JetBrains Rider — cross-platform, excellent for C#
+[Visual Studio Code](https://code.visualstudio.com/download) — full-featured, best for .NET
+
+[JetBrains Rider](https://www.jetbrains.com/rider/download/) — cross-platform, excellent for C#
 
 ***
 
 ### Database Setup
 MongoDB
-1 Install MongoDB 8.2.6
+
+1 Install [MongoDB 8.2.6](https://www.mongodb.com/try/download/community-kubernetes-operator)
+
 2 Create database: `study-mentor-db`
   > Credentials are in study-mentor-api/appsettings.json
 
 ### Run migrations:
   `cd study-mentor-api`
   `dotnet run --migrate`
-> If the database is broken and migrations fail:
+
+If the database is broken and migrations fail:
 
 > `dotnet ef database drop --force --context ApplicationDbContext`
 

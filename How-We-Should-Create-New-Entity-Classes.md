@@ -3,7 +3,7 @@ We use ASP.NET Core with MongoDB as our database. To interact with MongoDB we us
 ### Base Classes
 Every entity in this project is built on top of two base files that already exist in Data/Models/:
 * **IEntity.cs** — interface that defines the Id contract;
-* **BaseEntity.cs** — abstract base class that every entity inherits from. It automatically generates a new Id for every object.
+* **BaseEntity.cs** — abstract base class that every entity inherits from. MongoDB.Driver automatically fills Id on insert — you never set it manually.
 # Entity Class Structure
 ### Step 1 — Create the file
 Create a new .cs file in Data/Models/. The file name must match the class name exactly.
@@ -52,7 +52,9 @@ This is what gets stored in MongoDB for one document:
 
 `}`
 
-The _id is generated automatically by MongoDB — you never set it manually.
+MongoDB automatically generates _id if it is not provided.
+In our project we use string Id with [BsonRepresentation(ObjectId)], so the driver converts ObjectId to string automatically.
+
 ## Registering the Collection
 After creating the entity class, register the collection in your service or repository:
 
@@ -71,3 +73,8 @@ After creating the entity class, register the collection in your service or repo
     `}`
 
 `}`
+
+## Migrations
+MongoDB is schemaless — no migrations are needed when you add, rename, 
+or remove fields in your entity class. The database automatically 
+accepts any structure on insert.

@@ -17,7 +17,7 @@
     {
         var group = routes
             .MapGroup("/topics")
-            .WithTags("Topics")
+            .WithTags("Topics");
 
         group.MapGet("/", GetAll);
         group.MapGet("/{id:long}", GetById);
@@ -26,15 +26,15 @@
         group.MapDelete("/{id:long}", Delete);
     }
 
-    private static async Task&lt;IResult&gt; GetAll(
+    private static async Task<IResult> GetAll(
         ITopicService service,
         CancellationToken ct)
     {
         var items = await service.GetAllAsync(ct);
-        return Results.Ok(items.Select(t =&gt; t.ToResponse()));
+        return Results.Ok(items.Select(t => t.ToResponse()));
     }
 
-    private static async Task&lt;IResult&gt; GetById(
+    private static async Task<IResult> GetById(
         long id,
         ITopicService service,
         CancellationToken ct)
@@ -43,7 +43,7 @@
         return Results.Ok(item.ToResponse());
     }
 
-    private static async Task&lt;IResult&gt; Create(
+    private static async Task<IResult> Create(
         TopicRequest request,
         ITopicService service,
         CancellationToken ct)
@@ -52,7 +52,7 @@
         return Results.Created($"/topics/{created.Id}", created.ToResponse());
     }
 
-    private static async Task&lt;IResult&gt; Update(
+    private static async Task<IResult> Update(
         long id,
         TopicRequest request,
         ITopicService service,
@@ -62,7 +62,7 @@
         return Results.Ok(updated.ToResponse());
     }
 
-    private static async Task&lt;IResult&gt; Delete(
+    private static async Task<IResult> Delete(
         long id,
         ITopicService service,
         CancellationToken ct)

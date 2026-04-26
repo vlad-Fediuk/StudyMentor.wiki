@@ -13,7 +13,7 @@
 <h2>Endpoint File Template</h2>
 <pre><code class="language-csharp">public static class TopicEndpoints
 {
-    public static IEndpointRouteBuilder MapTopicEndpoints(this IEndpointRouteBuilder routes)
+    public static void MapTopicEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes
             .MapGroup("/topics")
@@ -24,8 +24,6 @@
         group.MapPost("/", Create);
         group.MapPut("/{id:long}", Update);
         group.MapDelete("/{id:long}", Delete);
-
-        return routes;
     }
 
     private static async Task&lt;IResult&gt; GetAll(

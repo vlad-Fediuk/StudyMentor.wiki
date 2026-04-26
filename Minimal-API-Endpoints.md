@@ -3,7 +3,7 @@
 <!--StartFragment--><html><head></head>
 <p>Each feature gets its own endpoint file. No logic in endpoints — transport layer only.</p>
 <h2>File Structure</h2>
-<pre><code>Features/
+<pre><code>study-mentor-api/
 └── Topics/
     ├── TopicEndpoints.cs
     ├── TopicService.cs

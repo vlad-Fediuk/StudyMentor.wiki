@@ -24,9 +24,3 @@ Swagger (OpenAPI) is a tool that automatically generates interactive API documen
 3. Fill in the required parameters or request body
 4. Click **"Execute"**
 5. See the response below — status code, headers, and body
-
-### Authorization (if required)
-
-1. Click the **"Authorize"** button at the top right
-2. Enter your token in the format: `Bearer {your_token}`
-3. Click **"Authorize"** and close the dialog

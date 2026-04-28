@@ -27,15 +27,13 @@ using MongoDB.Driver;
 
 namespace study_mentor_api.Services;
 
-public class StudentService : BaseCrudService<Student, string>
+public class StudentService(MongoDbService dbService)
+    : BaseCrudService<Student, string>
 {
     private const string CollectionName = "students";
-    private readonly IMongoCollection<Student> _collection;
 
-    public StudentService(MongoDbService dbService)
-    {
-        _collection = dbService.GetCollection<Student>(CollectionName);
-    }
+    private readonly IMongoCollection<Student> _collection =
+        dbService.GetCollection<Student>(CollectionName);
 
     protected override IQueryable<Student> Query()
     {

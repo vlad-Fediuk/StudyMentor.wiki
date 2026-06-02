@@ -2,189 +2,267 @@
 
 This document defines how services should be implemented in the `StudyMentor` API project.
 
-The current project architecture is built around:
+StudyMentor uses:
 
-- `MongoDbService` for access to MongoDB collections
-- `BaseCrudService<TEntity, TKey>` for shared CRUD flow
-- `IEntity<TKey>` and `BaseEntity<TKey>` for working with entity identifiers
+- PostgreSQL as the database
+- Entity Framework Core for database access
+- Npgsql as the PostgreSQL provider
+- `AppDbContext` for working with tables
+- `BaseCrudService<TEntity>` for shared CRUD flow
+- `IEntity` and `BaseEntity` for `Guid` identifiers
 
-That is why new domain services should follow this project pattern instead of a generic "regular service" example.
+Do not use old MongoDB patterns in new services. `MongoDbService`, `IMongoCollection`, `ObjectId`, and string entity IDs are no longer used.
 
 ## 2. Service Class Structure
 
-The service class should be organized in the following order:
+Service classes should usually be organized like this:
 
-1. `private const` values, if needed
-2. `private readonly` fields
-3. constructor
-4. `protected` overrides and helper methods
-5. `public` methods at the bottom of the class
+1. private readonly fields, if needed
+2. constructor or primary constructor
+3. protected CRUD overrides
+4. validation overrides
+5. public helper/query methods
 
-Short example:
+Example:
 
 ```csharp
-using MongoDB.Driver;
+using Microsoft.EntityFrameworkCore;
+using StudyMentorApi.Data;
+using StudyMentorApi.Data.Models;
+using StudyMentorApi.Services;
 
-namespace study_mentor_api.Services;
+namespace StudyMentorApi.Dogs;
 
-public class StudentService(MongoDbService dbService)
-    : BaseCrudService<Student, string>
+public class DogService(AppDbContext dbContext) : BaseCrudService<Dog>
 {
-    private const string CollectionName = "students";
-
-    private readonly IMongoCollection<Student> _collection =
-        dbService.GetCollection<Student>(CollectionName);
-
-    protected override IQueryable<Student> Query()
+    protected override IQueryable<Dog> Query()
     {
-        return _collection.AsQueryable();
+        return dbContext.Dogs.AsQueryable();
+    }
+
+    protected override async Task<Dog?> FindByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.Dogs
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+    }
+
+    protected override async Task<Dog> AddEntityAsync(
+        Dog entity,
+        CancellationToken cancellationToken)
+    {
+        dbContext.Dogs.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return entity;
+    }
+
+    protected override async Task<Dog> SaveUpdatedEntityAsync(
+        Dog entity,
+        CancellationToken cancellationToken)
+    {
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return entity;
+    }
+
+    protected override async Task DeleteEntityAsync(
+        Dog entity,
+        CancellationToken cancellationToken)
+    {
+        dbContext.Dogs.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     protected override void UpdateEntityValues(
-        Student existingEntity,
-        Student updatedEntity)
+        Dog existingEntity,
+        Dog updatedEntity)
     {
-        // Update only the fields that are allowed to change.
+        existingEntity.Name = updatedEntity.Name;
+        existingEntity.Breed = updatedEntity.Breed;
+        existingEntity.Age = updatedEntity.Age;
     }
 }
 ```
 
-Other CRUD methods (`FindByIdAsync`, `AddEntityAsync`, `SaveUpdatedEntityAsync`, `DeleteEntityAsync`) are also required, but their implementation depends on the specific entity.
-
 ## 3. Access Modifiers
 
-- `private` is used for fields and internal implementation details
-- `protected` is used for members required by `BaseCrudService` or inheritance
-- `public` is used only for methods that should be called from outside
+- Use `private` for internal fields and implementation details.
+- Use `protected` for methods required by `BaseCrudService<TEntity>`.
+- Use `public` only for methods that endpoints or other services need.
 
-Do not make everything `public`.
+Do not make everything public.
 
-## 4. MongoDB Access Rule
+## 4. PostgreSQL Access Rule
 
-In `StudyMentor`, a service gets access to MongoDB through:
+Services access PostgreSQL through `AppDbContext`.
 
 ```csharp
-_collection = dbService.GetCollection<TEntity>("collection-name");
+public class MajorService(AppDbContext dbContext) : BaseCrudService<Major>
+{
+}
 ```
 
 Rules:
 
-- each service works with its own typed Mongo collection
-- the collection name should be defined once, preferably through `private const string`
-- do not access MongoDB directly from controllers
-- in CRUD services, do not duplicate base CRUD logic in `public` methods
+- Use the correct `DbSet`, for example `dbContext.Majors`.
+- Do not use MongoDB types or collection logic.
+- Do not access the database directly from endpoints.
+- Do not duplicate base CRUD logic in public methods.
+- Always call `SaveChangesAsync(cancellationToken)` after add, update, or delete operations.
 
 ## 5. Query Method
 
-Every service that inherits from `BaseCrudService<TEntity, TKey>` must implement:
+Every service that inherits from `BaseCrudService<TEntity>` must implement:
 
 ```csharp
 protected override IQueryable<TEntity> Query()
 ```
 
-For this project, the basic version looks like this:
+Basic example:
 
 ```csharp
-protected override IQueryable<Student> Query()
+protected override IQueryable<Dog> Query()
 {
-    return _collection.AsQueryable();
+    return dbContext.Dogs.AsQueryable();
 }
 ```
 
-Important:
+If default filters are needed later, such as `IsDeleted == false`, add them inside `Query()`.
 
-- do not filter by collection name inside `Query()`
-- the Mongo collection is already selected in the constructor through `GetCollection<T>(...)`
-- if the project later needs default filters, for example `IsDeleted == false`, they can be added directly in `Query()`
+## 6. Required CRUD Methods
 
-## 6. Required Methods for CRUD Services
-
-If a service inherits from `BaseCrudService<TEntity, TKey>`, it must implement all abstract methods:
+A service that inherits from `BaseCrudService<TEntity>` must implement:
 
 - `Query()`
-- `FindByIdAsync(...)`
-- `AddEntityAsync(...)`
-- `SaveUpdatedEntityAsync(...)`
-- `DeleteEntityAsync(...)`
-- `UpdateEntityValues(...)`
+- `FindByIdAsync(Guid id, CancellationToken cancellationToken)`
+- `AddEntityAsync(TEntity entity, CancellationToken cancellationToken)`
+- `SaveUpdatedEntityAsync(TEntity entity, CancellationToken cancellationToken)`
+- `DeleteEntityAsync(TEntity entity, CancellationToken cancellationToken)`
+- `UpdateEntityValues(TEntity existingEntity, TEntity updatedEntity)`
 
-Additionally, a service may override:
+A service may also override:
 
 - `ValidateCreateAsync(...)`
 - `ValidateUpdateAsync(...)`
 
-These validation methods should be used for business rules before saving changes.
+Use validation overrides for business rules before saving changes.
 
-## 7. Rules Specific to StudyMentor
-
-- keep service classes in `study-mentor-api/Services`
-- build CRUD services on top of `BaseCrudService<TEntity, TKey>`
-- use `IEntity<TKey>` or `BaseEntity<TKey>` for the identifier contract
-- keep all MongoDB work inside the service layer
-- use `_collection` only inside `protected` or internal service logic
-- keep the `public` API of the service compact and clear in purpose
-- register new services in the DI container in `Program.cs`
-- follow the same class structure across all services
-
-## 8. Recommended Template
-
-This template can be used when creating a new CRUD service:
+Example:
 
 ```csharp
-using MongoDB.Driver;
-
-namespace study_mentor_api.Services;
-
-public class EntityService : BaseCrudService<Entity, string>
+protected override async Task ValidateCreateAsync(
+    Subject entity,
+    CancellationToken cancellationToken)
 {
-    private const string CollectionName = "entities";
-    private readonly IMongoCollection<Entity> _collection;
+    await _majorService.GetByIdAsync(entity.MajorId, cancellationToken);
+}
+```
 
-    public EntityService(MongoDbService dbService)
+## 7. Working with Related Entities
+
+When an entity depends on another entity, validate that the related row exists before saving.
+
+Example:
+
+```csharp
+public class LectureService(
+    AppDbContext dbContext,
+    SubjectService subjectService) : BaseCrudService<Lecture>
+{
+    protected override async Task ValidateCreateAsync(
+        Lecture entity,
+        CancellationToken cancellationToken)
     {
-        _collection = dbService.GetCollection<Entity>(CollectionName);
+        await subjectService.GetByIdAsync(entity.SubjectId, cancellationToken);
     }
+}
+```
 
+This gives cleaner application errors instead of raw foreign-key database errors.
+
+## 8. Registering Services
+
+Register new services in `study-mentor-api/Extensions/ServiceExtensions.cs`.
+
+```csharp
+services.AddScoped<Dogs.DogService>();
+```
+
+`AppDbContext` is registered in `Program.cs`.
+
+```csharp
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+```
+
+## 9. Recommended Template
+
+```csharp
+using Microsoft.EntityFrameworkCore;
+using StudyMentorApi.Data;
+using StudyMentorApi.Data.Models;
+using StudyMentorApi.Services;
+
+namespace StudyMentorApi.Entities;
+
+public class EntityService(AppDbContext dbContext) : BaseCrudService<Entity>
+{
     protected override IQueryable<Entity> Query()
     {
-        return _collection.AsQueryable();
+        return dbContext.Entities.AsQueryable();
     }
 
-    protected override Task<Entity?> FindByIdAsync(string id, CancellationToken cancellationToken)
+    protected override async Task<Entity?> FindByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        return await dbContext.Entities
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
     }
 
-    protected override Task<Entity> AddEntityAsync(Entity entity, CancellationToken cancellationToken)
+    protected override async Task<Entity> AddEntityAsync(
+        Entity entity,
+        CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        dbContext.Entities.Add(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return entity;
     }
 
-    protected override Task<Entity> SaveUpdatedEntityAsync(Entity entity, CancellationToken cancellationToken)
+    protected override async Task<Entity> SaveUpdatedEntityAsync(
+        Entity entity,
+        CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return entity;
     }
 
-    protected override Task DeleteEntityAsync(Entity entity, CancellationToken cancellationToken)
+    protected override async Task DeleteEntityAsync(
+        Entity entity,
+        CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        dbContext.Entities.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     protected override void UpdateEntityValues(
         Entity existingEntity,
         Entity updatedEntity)
     {
-        throw new NotImplementedException();
+        // Update only fields that are allowed to change.
     }
 }
 ```
 
-## 9. Summary
+## 10. Checklist
 
-For `StudyMentor`, a standard service is not just "a class with methods".
-It is a service that:
+Before committing a new service, check that:
 
-- gets access to the Mongo collection through `MongoDbService`
-- centralizes CRUD flow through `BaseCrudService<TEntity, TKey>`
-- hides Mongo implementation details behind `protected` members
-- exposes only the `public` operations that the application actually needs
+- It uses `AppDbContext`.
+- It inherits from `BaseCrudService<TEntity>`.
+- IDs are `Guid`, not `string`.
+- Reads use EF Core async methods.
+- Writes call `SaveChangesAsync(cancellationToken)`.
+- Related entities are validated before saving.
+- The service is registered in `ServiceExtensions.cs`.
+- `dotnet build .\StudyMentor.sln` passes.

@@ -1,80 +1,112 @@
-# Overview
-We use ASP.NET Core with MongoDB as our database. To interact with MongoDB we use the official MongoDB.Driver NuGet package — no separate ODM is needed. Entity classes (also called Document classes) represent collections in MongoDB.
-### Base Classes
-Every entity in this project is built on top of two base files that already exist in Data/Models/:
-* **IEntity.cs** — interface that defines the Id contract;
-* **BaseEntity.cs** — abstract base class that every entity inherits from. MongoDB.Driver automatically fills Id on insert — you never set it manually.
-# Entity Class Structure
+## Overview
+
+We use ASP.NET Core with PostgreSQL as our database. To interact with PostgreSQL we use Entity Framework Core (EF Core) together with the Npgsql provider. No separate ORM or repository framework is needed beyond EF Core.
+
+Entity classes represent tables in PostgreSQL, and each entity instance represents a row in the corresponding table.
+
+## Base Classes
+
+Every entity in this project is built on top of two base files that already exist in `Data/Models/`:
+
+* `IEntity.cs` — interface that defines the Id contract;
+* `BaseEntity.cs` — abstract base class that every entity inherits from.
+
+The database automatically generates `Id` values according to the configuration defined in `BaseEntity`, so you should not set them manually when creating new entities.
+
+## Entity Class Structure
+
 ### Step 1 — Create the file
-Create a new .cs file in Data/Models/. The file name must match the class name exactly.
-### Step 2 —  Add using directives, namespace and inherit from BaseEntity<string>
-`using MongoDB.Bson.Serialization.Attributes;`
 
-`namespace study_mentor_api.Data.Models;`
+Create a new `.cs` file in `Data/Models/`. The file name must match the class name exactly.
 
-`public class Dog : BaseEntity<string>`
-`{}`
-### Step 3 — Add your properties with [BsonElement]
-Every property needs a [BsonElement("fieldName")] attribute. This controls the exact name of the field as it is stored in MongoDB.
+### Step 2 — Add using directives, namespace, and inherit from BaseEntity
+
+```csharp
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace StudyMentorApi.Data.Models;
+
+[Table("dogs")]
+public class Dog : BaseEntity
+{
+}
+```
+
+### Step 3 — Add your properties with `[Column]`
+
+Every property should have a `[Column("column_name")]` attribute. This controls the exact name of the column as it is stored in PostgreSQL.
+
 Rules:
-* Always use snake_case inside [BsonElement(...)] — e.g. "dog_name", "old_name", "age"
-* For string properties add required before string
+
+* Always use snake_case inside `[Column(...)]` — e.g. `"dog_name"`, `"dog_breed"`, `"age"`
+* For string properties add both:
+
+  * `required`
+  * `[Required]`
+
 ## Result
-`using MongoDB.Bson.Serialization.Attributes;`
 
-`namespace study_mentor_api.Data.Models;`
+```csharp
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-`public class Dog : BaseEntity<string>`
-`{`
+namespace StudyMentorApi.Data.Models;
 
-    `[BsonElement("dog_name")]`
-    `public required string Name { get; set; }`
+[Table("dogs")]
+public class Dog : BaseEntity
+{
+    [Required]
+    [Column("dog_name")]
+    public required string Name { get; set; }
 
-    `[BsonElement("dog_breed")]`
-    `public required string Breed { get; set; }`
+    [Required]
+    [Column("dog_breed")]
+    public required string Breed { get; set; }
 
-    `[BsonElement("age")]`
-    `public int Age { get; set; }`
+    [Column("age")]
+    public int Age { get; set; }
+}
+```
 
-`}`
+This is what gets stored in PostgreSQL for one row:
 
-This is what gets stored in MongoDB for one document:
+```text
+id:        550e8400-e29b-41d4-a716-446655440000
+dog_name:  Rex
+dog_breed: Labrador
+age:       3
+```
 
-`{`
+The database automatically generates the `Id` value if it is not provided.
 
-  `"_id": "64b1f72c9f1a2b3c4d5e6f7a",`
+## Registering the Entity
 
-  `"dog_name": "Rex",`
+After creating the entity class, register it in `ApplicationDbContext`:
 
-  `"dog_breed": "Labrador",`
+```csharp
+public class ApplicationDbContext : DbContext
+{
+    public DbSet<Dog> Dogs { get; set; } = null!;
+}
+```
 
-  `"age": 3`
-
-`}`
-
-MongoDB automatically generates _id if it is not provided.
-In our project we use string Id with [BsonRepresentation(ObjectId)], so the driver converts ObjectId to string automatically.
-
-## Registering the Collection
-After creating the entity class, register the collection in your service or repository:
-
-`public class DogService`
-
-`{`
-
-    `private readonly IMongoCollection<Dog> _dogs;`
-
-    `public DogService(IMongoDatabase database)`
-
-    `{`
-
-        `_dogs = database.GetCollection<Dog>("Dogs");`
-
-    `}`
-
-`}`
+Entity Framework Core will automatically map the entity to the corresponding database table.
 
 ## Migrations
-MongoDB is schemaless — no migrations are needed when you add, rename, 
-or remove fields in your entity class. The database automatically 
-accepts any structure on insert.
+
+PostgreSQL uses a fixed schema, so migrations are required whenever you add, rename, or remove properties in your entity class.
+
+Create a migration:
+
+```bash
+dotnet ef migrations add AddDogEntity
+```
+
+Apply the migration:
+
+```bash
+dotnet ef database update
+```
+
+Always create and apply migrations after making schema changes to keep the database synchronized with the entity models.

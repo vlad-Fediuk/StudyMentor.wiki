@@ -11,8 +11,6 @@ StudyMentor uses:
 - `BaseCrudService<TEntity>` for shared CRUD flow
 - `IEntity` and `BaseEntity` for `Guid` identifiers
 
-Do not use old MongoDB patterns in new services. `MongoDbService`, `IMongoCollection`, `ObjectId`, and string entity IDs are no longer used.
-
 ## 2. Service Class Structure
 
 Service classes should usually be organized like this:
@@ -105,7 +103,6 @@ public class MajorService(AppDbContext dbContext) : BaseCrudService<Major>
 Rules:
 
 - Use the correct `DbSet`, for example `dbContext.Majors`.
-- Do not use MongoDB types or collection logic.
 - Do not access the database directly from endpoints.
 - Do not duplicate base CRUD logic in public methods.
 - Always call `SaveChangesAsync(cancellationToken)` after add, update, or delete operations.

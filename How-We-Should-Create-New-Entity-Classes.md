@@ -1,6 +1,6 @@
 ## Overview
 
-We use ASP.NET Core with PostgreSQL as our database. To interact with PostgreSQL we use Entity Framework Core (EF Core) together with the Npgsql provider. No separate ORM or repository framework is needed beyond EF Core.
+We use ASP.NET Core with PostgreSQL as our database. To interact with PostgreSQL we use Entity Framework Core (EF Core) together with the Npgsql provider.
 
 Entity classes represent tables in PostgreSQL, and each entity instance represents a row in the corresponding table.
 
@@ -11,7 +11,19 @@ Every entity in this project is built on top of two base files that already exis
 * `IEntity.cs` — interface that defines the Id contract;
 * `BaseEntity.cs` — abstract base class that every entity inherits from.
 
-The database automatically generates `Id` values according to the configuration defined in `BaseEntity`, so you should not set them manually when creating new entities.
+```csharp
+public interface IEntity
+{
+    Guid Id { get; }
+}
+
+public abstract class BaseEntity : IEntity
+{
+    public Guid Id { get; protected set; }
+}
+```
+
+All entities inherit the `Id` property from `BaseEntity`. Do not redefine it in derived classes.
 
 ## Entity Class Structure
 
@@ -39,11 +51,11 @@ Every property should have a `[Column("column_name")]` attribute. This controls 
 
 Rules:
 
-* Always use snake_case inside `[Column(...)]` — e.g. `"dog_name"`, `"dog_breed"`, `"age"`
-* For string properties add both:
+* Always use `snake_case` inside `[Column(...)]` — e.g. `"dog_name"`, `"dog_breed"`, `"age"`
+* For string properties:
 
-  * `required`
-  * `[Required]`
+  * Add the `required` keyword
+  * Add the `[Required]` attribute
 
 ## Result
 
@@ -78,8 +90,6 @@ dog_breed: Labrador
 age:       3
 ```
 
-The database automatically generates the `Id` value if it is not provided.
-
 ## Registering the Entity
 
 After creating the entity class, register it in `ApplicationDbContext`:
@@ -91,7 +101,7 @@ public class ApplicationDbContext : DbContext
 }
 ```
 
-Entity Framework Core will automatically map the entity to the corresponding database table.
+Entity Framework Core automatically maps the entity to the corresponding database table.
 
 ## Migrations
 

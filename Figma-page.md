@@ -1,2 +1,1 @@
-https://www.figma.com/design/jErynePcF6au0gTYMgXIhj/StudyMentor?t=cgJZcinNj4gxjRh2-0
-
+https://www.figma.com/design/26ZBnxPKWW99bjgVj0fZLa/Untitled?node-id=0-1&p=f&t=H2FmPWm4z1riFlve-0
